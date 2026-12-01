@@ -1,16 +1,18 @@
+import { useState } from 'react'
 import { CapacityGrid } from './CapacityGrid'
+import { RangePicker, type Range } from './RangePicker'
 
-const FROM = '2025-12-29'
-const TO = '2026-01-16'
+// The range the grid loads. Widen it if you want to see more.
+const INITIAL_RANGE: Range = { from: '2025-12-29', to: '2026-01-16' }
 
 export function App() {
+  const [range, setRange] = useState<Range>(INITIAL_RANGE)
+
   return (
     <main>
       <h1>Team capacity</h1>
-      <p className="range">
-        {FROM} to {TO}
-      </p>
-      <CapacityGrid from={FROM} to={TO} />
+      <RangePicker range={range} onChange={setRange} />
+      <CapacityGrid from={range.from} to={range.to} />
     </main>
   )
 }
