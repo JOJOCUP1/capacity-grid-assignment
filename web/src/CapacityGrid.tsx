@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, fetchCapacity, updateWeeklyHours, type CapacityResponse, type PersonRow, type WeekCell } from './api'
+import {
+  ApiError,
+  fetchCapacity,
+  updateWeeklyHours,
+  type CapacityResponse,
+  type Person,
+  type PersonRow,
+  type WeekCell,
+} from './api'
 import { CapacityInput } from './CapacityInput'
 import { formatLong, formatShort } from './dates'
 
@@ -25,6 +33,7 @@ export function CapacityGrid({ from, to }: Props) {
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   const [offset, setOffset] = useState(0)
   const [attempt, setAttempt] = useState(0)
+  const [staleRows, setStaleRows] = useState<ReadonlySet<number>>(new Set())
 
   const range = useRef({ from, to })
   const saves = useRef(0)
@@ -44,6 +53,7 @@ export function CapacityGrid({ from, to }: Props) {
           return
         }
         setData(res)
+        setStaleRows(new Set())
         setLoad({ status: 'ready' })
       })
       .catch((err: unknown) => {
@@ -53,28 +63,50 @@ export function CapacityGrid({ from, to }: Props) {
     return () => controller.abort()
   }, [from, to, offset, attempt])
 
+  const markStale = (personId: number, stale: boolean) =>
+    setStaleRows((current) => {
+      if (current.has(personId) === stale) return current
+      const next = new Set(current)
+      if (stale) next.add(personId)
+      else next.delete(personId)
+      return next
+    })
+
+  const refreshRow = useCallback(async (personId: number) => {
+    let fresh: CapacityResponse
+    try {
+      fresh = await fetchCapacity({ ...range.current, person: personId })
+    } catch {
+      markStale(personId, true)
+      return
+    }
+    const row = fresh.people[0]
+    if (!row) return
+    setData((current) => {
+      if (!current || current.from !== fresh.from || current.to !== fresh.to) return current
+      return { ...current, people: current.people.map((p) => (p.id === row.id ? row : p)) }
+    })
+    markStale(personId, false)
+  }, [])
+
   const saveWeeklyHours = useCallback(
     async (personId: number, hours: number) => {
+      let saved: Person
       try {
-        await updateWeeklyHours(personId, hours)
+        saved = await updateWeeklyHours(personId, hours)
       } catch (err) {
         throw new Error(`Not saved. ${errorMessage(err)}`)
       }
       saves.current += 1
-      let fresh: CapacityResponse
-      try {
-        fresh = await fetchCapacity({ ...range.current, person: personId })
-      } catch {
-        throw new Error('Saved, but the numbers could not be refreshed. Reload to see them.')
-      }
-      const row = fresh.people[0]
-      if (!row) return
-      setData((current) => {
-        if (!current || current.from !== fresh.from || current.to !== fresh.to) return current
-        return { ...current, people: current.people.map((p) => (p.id === row.id ? row : p)) }
-      })
+      setData((current) =>
+        current && {
+          ...current,
+          people: current.people.map((p) => (p.id === saved.id ? { ...p, weeklyHours: saved.weeklyHours } : p)),
+        },
+      )
+      await refreshRow(personId)
     },
-    [],
+    [refreshRow],
   )
 
   if (!data) {
@@ -118,7 +150,14 @@ export function CapacityGrid({ from, to }: Props) {
           </thead>
           <tbody>
             {data.people.map((person) => (
-              <PersonRowView key={person.id} person={person} weeks={data.weeks} onSave={saveWeeklyHours} />
+              <PersonRowView
+                key={person.id}
+                person={person}
+                weeks={data.weeks}
+                stale={staleRows.has(person.id)}
+                onSave={saveWeeklyHours}
+                onRefresh={refreshRow}
+              />
             ))}
           </tbody>
         </table>
@@ -142,12 +181,14 @@ export function CapacityGrid({ from, to }: Props) {
 type RowProps = {
   person: PersonRow
   weeks: string[]
+  stale: boolean
   onSave: (personId: number, hours: number) => Promise<void>
+  onRefresh: (personId: number) => Promise<void>
 }
 
-function PersonRowView({ person, weeks, onSave }: RowProps) {
+function PersonRowView({ person, weeks, stale, onSave, onRefresh }: RowProps) {
   return (
-    <tr>
+    <tr className={stale ? 'row-stale' : undefined}>
       <th scope="row" className="person-col" dir="auto">
         {person.name}
       </th>
@@ -157,6 +198,14 @@ function PersonRowView({ person, weeks, onSave }: RowProps) {
           value={person.weeklyHours}
           onSave={(hours) => onSave(person.id, hours)}
         />
+        {stale && (
+          <span role="status" className="row-stale-note small">
+            Saved, but the numbers in this row are out of date.{' '}
+            <button type="button" className="link" onClick={() => onRefresh(person.id)}>
+              Refresh
+            </button>
+          </span>
+        )}
       </td>
       {person.weeks.map((cell, i) => (
         <WeekCellView key={weeks[i]} cell={cell} title={`${person.name}, week of ${formatLong(weeks[i])}`} />

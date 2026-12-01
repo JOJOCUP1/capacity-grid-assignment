@@ -197,6 +197,23 @@ thead .person-col {
   }
 }
 
+.row-stale .cell {
+  opacity: 0.45;
+}
+
+.row-stale-note {
+  display: block;
+  margin-top: 0.2rem;
+  max-width: 14rem;
+  color: #b26a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  .row-stale-note {
+    color: #ffcc80;
+  }
+}
+
 .pager {
   display: flex;
   align-items: center;

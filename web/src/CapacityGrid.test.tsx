@@ -128,4 +128,39 @@ describe('editing weekly hours', () => {
     await waitFor(() => expect(within(rowFor('Eli Nakamura')).getByText('/24')).toBeInTheDocument())
     expect(screen.getByLabelText('Weekly hours for Eli Nakamura')).toHaveValue(24)
   })
+
+  it('keeps the saved value and offers a refresh when the save works but the reload fails', async () => {
+    let reloadWorks = false
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') return json({ id: 5, name: 'Eli Nakamura', weeklyHours: 24 })
+        if (url.includes('person=5')) {
+          if (!reloadWorks) return Promise.reject(new TypeError('network down'))
+          return json({
+            ...page,
+            total: 1,
+            people: [{ id: 5, name: 'Eli Nakamura', weeklyHours: 24, weeks: [{ allocated: 20, capacity: 24 }] }],
+          })
+        }
+        return json(page)
+      }),
+    )
+
+    render(<CapacityGrid from="2026-01-05" to="2026-01-11" />)
+    const input = await screen.findByLabelText('Weekly hours for Eli Nakamura')
+    fireEvent.change(input, { target: { value: '24' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved, but the numbers in this row are out of date')
+    expect(input).toHaveValue(24)
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+
+    reloadWorks = true
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+
+    await waitFor(() => expect(within(rowFor('Eli Nakamura')).getByText('/24')).toBeInTheDocument())
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
 })
+
