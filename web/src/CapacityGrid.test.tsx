@@ -162,5 +162,50 @@ describe('editing weekly hours', () => {
     await waitFor(() => expect(within(rowFor('Eli Nakamura')).getByText('/24')).toBeInTheDocument())
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
+
+  it('ignores a slow refresh that finishes after a newer save', async () => {
+    let rowCalls = 0
+    let finishSlowRefresh = () => {}
+    const rowWith = (hours: number) =>
+      new Response(
+        JSON.stringify({
+          ...page,
+          total: 1,
+          people: [{ id: 5, name: 'Eli Nakamura', weeklyHours: hours, weeks: [{ allocated: 20, capacity: hours }] }],
+        }),
+        { status: 200 },
+      )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') {
+          const { weeklyHours } = JSON.parse(String(init.body))
+          return json({ id: 5, name: 'Eli Nakamura', weeklyHours })
+        }
+        if (url.includes('person=5')) {
+          rowCalls += 1
+          if (rowCalls === 1) return Promise.reject(new TypeError('network down'))
+          if (rowCalls === 2) return new Promise<Response>((resolve) => (finishSlowRefresh = () => resolve(rowWith(24))))
+          return Promise.resolve(rowWith(32))
+        }
+        return json(page)
+      }),
+    )
+
+    render(<CapacityGrid from="2026-01-05" to="2026-01-11" />)
+    const input = await screen.findByLabelText('Weekly hours for Eli Nakamura')
+    fireEvent.change(input, { target: { value: '24' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Refresh' }))
+
+    fireEvent.change(input, { target: { value: '32' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => expect(within(rowFor('Eli Nakamura')).getByText('/32')).toBeInTheDocument())
+
+    finishSlowRefresh()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(within(rowFor('Eli Nakamura')).getByText('/32')).toBeInTheDocument()
+    expect(input).toHaveValue(32)
+  })
 })
 

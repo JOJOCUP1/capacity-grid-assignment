@@ -16,6 +16,7 @@
 - range was capped at 53 weeks but the brief says up to two years. raised it to two years.
 - if you changed the dates while a save was going, old hours stayed on screen even though the save worked. confirmed it with a test and fixed it.
 - if the save worked but reloading the row failed, Undo showed the old hours and hid the warning, but the DB had the new value. now the new value stays, the row is greyed out with a Refresh button. also has a test.
+- if Refresh was slow and you saved again before it came back, the old response put the old hours back on screen (24 on screen, 32 in DB). now each row ignores responses older than its latest save/refresh. test for this too.
 
 ## What did the AI get wrong that you caught?
 

@@ -37,6 +37,7 @@ export function CapacityGrid({ from, to }: Props) {
 
   const range = useRef({ from, to })
   const saves = useRef(0)
+  const rowRequests = useRef(new Map<number, number>())
 
   useEffect(() => {
     range.current = { from, to }
@@ -72,14 +73,23 @@ export function CapacityGrid({ from, to }: Props) {
       return next
     })
 
+  const nextRowRequest = (personId: number) => {
+    const id = (rowRequests.current.get(personId) ?? 0) + 1
+    rowRequests.current.set(personId, id)
+    return id
+  }
+
   const refreshRow = useCallback(async (personId: number) => {
+    const request = nextRowRequest(personId)
+    const isLatest = () => rowRequests.current.get(personId) === request
     let fresh: CapacityResponse
     try {
       fresh = await fetchCapacity({ ...range.current, person: personId })
     } catch {
-      markStale(personId, true)
+      if (isLatest()) markStale(personId, true)
       return
     }
+    if (!isLatest()) return
     const row = fresh.people[0]
     if (!row) return
     setData((current) => {
@@ -98,6 +108,7 @@ export function CapacityGrid({ from, to }: Props) {
         throw new Error(`Not saved. ${errorMessage(err)}`)
       }
       saves.current += 1
+      nextRowRequest(personId)
       setData((current) =>
         current && {
           ...current,
