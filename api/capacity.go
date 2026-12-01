@@ -9,7 +9,7 @@ import (
 
 const (
 	dateLayout      = "2006-01-02"
-	maxWeeks        = 53
+	maxWeeks        = 106
 	defaultPageSize = 100
 	maxPageSize     = 500
 )

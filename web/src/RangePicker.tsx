@@ -7,7 +7,7 @@ type Props = {
   onChange: (range: Range) => void
 }
 
-const MAX_DAYS = 53 * 7
+const MAX_DAYS = 2 * 365 + 1
 
 export function RangePicker({ range, onChange }: Props) {
   const shift = (days: number) => onChange({ from: addDays(range.from, days), to: addDays(range.to, days) })
@@ -20,7 +20,10 @@ export function RangePicker({ range, onChange }: Props) {
 
   const setFrom = (from: string) => {
     if (!from) return
-    onChange({ from, to: from > range.to ? addDays(from, 6) : range.to })
+    let to = range.to
+    if (from > to) to = addDays(from, 6)
+    else if (to > addDays(from, MAX_DAYS - 1)) to = addDays(from, MAX_DAYS - 1)
+    onChange({ from, to })
   }
 
   const setTo = (to: string) => {
