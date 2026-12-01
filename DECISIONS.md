@@ -18,7 +18,7 @@
 
 ## What did the AI get wrong that you caught?
 
-- the "is this row over capacity" helper function was written by AI to return function instead of boolean. That would've broken the over capacity counter. it was caught by TS and I changed before commit.
+- the "is this row over capacity" helper function was written by AI to return function instead of boolean. That would've broken the over capacity counter. i noticed it when reading the code and fixed it before commit.
 
 ## What would you do differently with a week?
 
