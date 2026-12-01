@@ -19,3 +19,5 @@ left unfinished. Append as you go; a line or two per entry is right.
 - Possible race: a page load started before a save could come back with the old hours. Didn't fix, rare.
 - Editing hours changes past weeks too since weekly_hours has no history. Left a tooltip, real fix needs a schema change.
 - Not done: "only over-allocated" filter, holidays, virtualized rows.
+- 53 weeks was too short, the brief says up to two years. Raised to 106 (two years snapped to full weeks can be 106). Two years for 100 people is ~0.5s / 325KB locally.
+- The race above was real and easy to hit: save, then change the dates while it's saving, and the old hours stay on screen. Row refresh now uses the current range, and a page load that started before a save gets fetched again. Added a test for it, fails on the old code.

@@ -86,4 +86,46 @@ describe('editing weekly hours', () => {
     expect(input).toHaveValue(40)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('shows the saved hours when the range changes while a save is in flight', async () => {
+    let serverHours = 0
+    let finishSave = () => {}
+    const pageFor = (url: string): CapacityResponse => {
+      const from = new URL(url, 'http://x').searchParams.get('from')!
+      const week = from < '2026-01-12' ? '2026-01-05' : '2026-01-12'
+      return {
+        from: week,
+        to: week === '2026-01-05' ? '2026-01-11' : '2026-01-18',
+        weeks: [week],
+        total: 1,
+        people: [{ id: 5, name: 'Eli Nakamura', weeklyHours: serverHours, weeks: [{ allocated: 20, capacity: serverHours }] }],
+      }
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'PATCH') {
+          return new Promise<Response>((resolve) => {
+            finishSave = () => {
+              serverHours = 24
+              resolve(new Response(JSON.stringify({ id: 5, name: 'Eli Nakamura', weeklyHours: 24 }), { status: 200 }))
+            }
+          })
+        }
+        return json(pageFor(url))
+      }),
+    )
+
+    const { rerender } = render(<CapacityGrid from="2026-01-05" to="2026-01-11" />)
+    const input = await screen.findByLabelText('Weekly hours for Eli Nakamura')
+    fireEvent.change(input, { target: { value: '24' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    rerender(<CapacityGrid from="2026-01-12" to="2026-01-18" />)
+    await screen.findByText('12 Jan')
+    finishSave()
+
+    await waitFor(() => expect(within(rowFor('Eli Nakamura')).getByText('/24')).toBeInTheDocument())
+    expect(screen.getByLabelText('Weekly hours for Eli Nakamura')).toHaveValue(24)
+  })
 })

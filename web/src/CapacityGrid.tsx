@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, fetchCapacity, updateWeeklyHours, type CapacityResponse, type PersonRow, type WeekCell } from './api'
 import { CapacityInput } from './CapacityInput'
 import { formatLong, formatShort } from './dates'
@@ -26,11 +26,23 @@ export function CapacityGrid({ from, to }: Props) {
   const [offset, setOffset] = useState(0)
   const [attempt, setAttempt] = useState(0)
 
+  const range = useRef({ from, to })
+  const saves = useRef(0)
+
+  useEffect(() => {
+    range.current = { from, to }
+  }, [from, to])
+
   useEffect(() => {
     const controller = new AbortController()
+    const savesAtStart = saves.current
     setLoad({ status: 'loading' })
     fetchCapacity({ from, to, limit: PAGE_SIZE, offset }, controller.signal)
       .then((res) => {
+        if (saves.current !== savesAtStart) {
+          setAttempt((n) => n + 1)
+          return
+        }
         setData(res)
         setLoad({ status: 'ready' })
       })
@@ -48,9 +60,10 @@ export function CapacityGrid({ from, to }: Props) {
       } catch (err) {
         throw new Error(`Not saved. ${errorMessage(err)}`)
       }
+      saves.current += 1
       let fresh: CapacityResponse
       try {
-        fresh = await fetchCapacity({ from, to, person: personId })
+        fresh = await fetchCapacity({ ...range.current, person: personId })
       } catch {
         throw new Error('Saved, but the numbers could not be refreshed. Reload to see them.')
       }
@@ -61,7 +74,7 @@ export function CapacityGrid({ from, to }: Props) {
         return { ...current, people: current.people.map((p) => (p.id === row.id ? row : p)) }
       })
     },
-    [from, to],
+    [],
   )
 
   if (!data) {
