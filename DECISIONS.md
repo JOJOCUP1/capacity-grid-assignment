@@ -13,6 +13,8 @@
 - Eli Nakamura has 0 weekly hours but 20h allocated. i show it over.
 - Dee Okafor 45/40 in week of 5 Jan (two projects overlap). Fatima Al-Rashid 30/20 in week of 29 Dec. Checked in DB. Real.
 - 1 Jan is a working day. No holidays data. Left it.
+- range was capped at 53 weeks but the brief says up to two years. raised it to two years.
+- if you changed the dates while a save was going, old hours stayed on screen even though the save worked. confirmed it with a test and fixed it.
 
 ## What did the AI get wrong that you caught?
 
