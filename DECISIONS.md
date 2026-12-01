@@ -1,28 +1,25 @@
 # Decisions
 
-Yours to write, not your AI's. Short is good — bullets are fine, and half a page is
-plenty. We read this first.
-
 ## What did the spec not tell you?
 
-There are things this brief doesn't specify. Which ones did you hit, what did you decide,
-and why?
-
--
+- what hours_per_day actually means. it can be 0.125 to 1. all assignments get saved as 15 rows (14 at x and 1 at 2x). When summed up they add to 2, 4, 5, 6 or 8 h/day - that's for 40h weeks so i'll just sum.
+- weekends. Sat/Sun is part of assignments, I only count Mon-Fri.
+- week boundaries. I use ISO weeks. Mon-Sun. in the api I expand/reduce from/to full weeks and return actual from/to.
+- history of capacity. weekly_hours is a single number. So changing it changes previous weeks as well. left it, added tooltip on that column.
+- what happens to the grid after change. I only re-fetch that persons row from the API - that means I only ever calculate capacity on the server.
 
 ## What did you notice that looked wrong?
 
-Anything in the output that didn't match what you expected. Whether you fixed it or left
-it, we want to know you saw it.
-
--
+- Eli Nakamura has 0 weekly hours but 20h allocated. i show it over.
+- Dee Okafor 45/40 in week of 5 Jan (two projects overlap). Fatima Al-Rashid 30/20 in week of 29 Dec. Checked in DB. Real.
+- 1 Jan is a working day. No holidays data. Left it.
 
 ## What did the AI get wrong that you caught?
 
-One concrete example. Every real session has one.
-
--
+- the "is this row over capacity" helper function was written by AI to return function instead of boolean. That would've broken the over capacity counter. it was caught by TS and I changed before commit.
 
 ## What would you do differently with a week?
 
--
+- effective dated capacity. holidays/time off
+- "only over allocated" filter and sorting by load. on server.
+- virtual rows. lighter payload for thousands people for two years.
