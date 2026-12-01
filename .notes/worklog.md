@@ -14,3 +14,8 @@ left unfinished. Append as you go; a line or two per entry is right.
 - Capacity sent per week, not per person, so holidays/time off can go in weeklyCapacity() later.
 - Paging 100 people, max 53 weeks. Full year for all 500 was ~0.65s on my machine, would look at this first with thousands of people.
 - Added person=ID to the capacity endpoint so I can reload one row after an edit.
+- After a save I reload just that row from the API. Not optimistic, I want capacity calculated in one place (server).
+- Failed save keeps what you typed + shows the reason. Esc/Undo goes back. Grid numbers don't change until the save works.
+- Possible race: a page load started before a save could come back with the old hours. Didn't fix, rare.
+- Editing hours changes past weeks too since weekly_hours has no history. Left a tooltip, real fix needs a schema change.
+- Not done: "only over-allocated" filter, holidays, virtualized rows.
