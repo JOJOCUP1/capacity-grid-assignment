@@ -165,6 +165,11 @@ thead .person-col {
   font-weight: 700;
 }
 
+.hours-col {
+  width: 12rem;
+  min-width: 12rem;
+}
+
 .hours-input input {
   width: 4.5rem;
   font: inherit;

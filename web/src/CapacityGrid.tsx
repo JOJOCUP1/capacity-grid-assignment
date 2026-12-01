@@ -93,7 +93,7 @@ export function CapacityGrid({ from, to }: Props) {
               <th scope="col" className="person-col">
                 Person
               </th>
-              <th scope="col" className="hours-col">
+              <th scope="col" className="hours-col" title="Contract hours. A change applies to every week, past ones too.">
                 Hours / week
               </th>
               {data.weeks.map((week) => (

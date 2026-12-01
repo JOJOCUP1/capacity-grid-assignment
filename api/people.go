@@ -45,7 +45,7 @@ func (s *server) handleUpdatePerson(w http.ResponseWriter, r *http.Request) {
 	}
 	hours := *req.WeeklyHours
 	if hours < 0 || hours > maxWeeklyHours {
-		writeError(w, http.StatusBadRequest, "weeklyHours must be between 0 and "+strconv.Itoa(maxWeeklyHours))
+		writeError(w, http.StatusBadRequest, "hours per week must be between 0 and "+strconv.Itoa(maxWeeklyHours))
 		return
 	}
 
