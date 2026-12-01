@@ -66,7 +66,7 @@ export function CapacityGrid({ from, to }: Props) {
 
   if (!data) {
     if (load.status === 'error') return <LoadError message={load.message} onRetry={() => setAttempt((n) => n + 1)} />
-    return <p className="muted">Loading capacity…</p>
+    return <p className="muted">Loading capacity...</p>
   }
 
   const overCount = data.people.filter((p) => p.weeks.some(isOver)).length
@@ -81,7 +81,7 @@ export function CapacityGrid({ from, to }: Props) {
         <span className={overCount > 0 ? 'summary-over' : 'muted'}>
           {overCount === 0 ? 'Nobody on this page is over capacity' : `${overCount} over capacity on this page`}
         </span>
-        {load.status === 'loading' && <span className="muted">Updating…</span>}
+        {load.status === 'loading' && <span className="muted">Updating...</span>}
       </div>
 
       {load.status === 'error' && <LoadError message={load.message} onRetry={() => setAttempt((n) => n + 1)} />}

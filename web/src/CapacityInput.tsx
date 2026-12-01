@@ -65,7 +65,7 @@ export function CapacityInput({ label, value, onSave }: Props) {
           }
         }}
       />
-      {state.status === 'saving' && <span className="muted small">Saving…</span>}
+      {state.status === 'saving' && <span className="muted small">Saving...</span>}
       {state.status === 'error' && (
         <span id={errorId} role="alert" className="hours-error small">
           {state.message}{' '}
