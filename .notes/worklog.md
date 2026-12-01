@@ -5,21 +5,36 @@ left unfinished. Append as you go; a line or two per entry is right.
 
 ---
 
-- hours_per_day values are all 1 or less, so they can't be hours. Every assignment is 15 rows (14 at x, one at 2x), adds up to 16x = 2 to 8 h/day. Summing all rows, not deduping.
-- Weekends don't count. Some assignments run Fri to Mon or end on a Sunday, with weekends I got 56h weeks for 40h people.
-- Eli has 0 capacity but 20h booked, showing it as over.
-- 1 Jan counts as a normal day, no holiday data.
-- Checked the first 3 weeks by hand (Ana 40/0/30, Bo 0/32/8, Cem 0/4/12, Dee 45/40 in week 2). API matches.
-- Weeks are Mon to Sun, from/to get widened to full weeks.
-- Capacity sent per week, not per person, so holidays/time off can go in weeklyCapacity() later.
-- Paging 100 people, max 53 weeks. Full year for all 500 was ~0.65s on my machine, would look at this first with thousands of people.
-- Added person=ID to the capacity endpoint so I can reload one row after an edit.
-- After a save I reload just that row from the API. Not optimistic, I want capacity calculated in one place (server).
-- Failed save keeps what you typed + shows the reason. Esc/Undo goes back. Grid numbers don't change until the save works.
-- Possible race: a page load started before a save could come back with the old hours. Didn't fix, rare.
-- Editing hours changes past weeks too since weekly_hours has no history. Left a tooltip, real fix needs a schema change.
-- Not done: "only over-allocated" filter, holidays, virtualized rows.
-- 53 weeks was too short, the brief says up to two years. Raised to 106 (two years snapped to full weeks can be 106). Two years for 100 people is ~0.5s / 325KB locally.
-- The race above was real and easy to hit: save, then change the dates while it's saving, and the old hours stay on screen. Row refresh now uses the current range, and a page load that started before a save gets fetched again. Added a test for it, fails on the old code.
-- If the save worked but the row reload failed, Undo showed the old hours and hid the warning while the DB had the new value. Now the saved value stays in the box, no Undo, row is greyed out with a Refresh button. Test for it fails on the old code.
-- One more race: a slow Refresh that finished after a newer save put the old hours back (screen 24, DB 32). Each row now only listens to its latest request, a save or refresh makes older ones get ignored. Test for it fails on the old code.
+hours_per_day is never above 1 so it cant be hours. every assignment is 15 rows, 14 at x and one at 2x, so it sums to 2, 4, 5, 6 or 8 h/day. i sum all rows, no dedupe.
+
+weekends dont count. some assignments go fri to mon or end on sunday, with weekends i got 56h weeks for 40h people.
+
+eli has 0 capacity but 20h booked, i show it as over.
+
+1 jan counts as a normal day, no holiday data.
+
+checked the first 3 weeks by hand. ana 40/0/30, bo 0/32/8, cem 0/4/12, dee 45/40 in week 2. api matches.
+
+weeks are mon to sun, from/to get widened to full weeks.
+
+capacity is sent per week not per person, so holidays or time off can go in weeklyCapacity() later.
+
+paging 100 people. full year for all 500 was about 0.65s on my machine, first thing id look at with thousands of people.
+
+added person=ID to the capacity endpoint so i can reload one row after an edit.
+
+after a save i reload just that row from the api. not optimistic, i want capacity calculated in one place, the server.
+
+failed save keeps what you typed and shows the reason. esc or undo goes back. grid numbers dont change until the save works.
+
+editing hours changes past weeks too since weekly_hours has no history. left a tooltip, real fix needs a schema change.
+
+53 weeks was too short, brief says up to two years. raised it to 106 weeks. two years for 100 people is about 0.5s.
+
+changing dates while a save was running left the old hours on screen. row reload now uses the current range and a page load that started before a save gets fetched again. test for it.
+
+if the save worked but the row reload failed, undo showed old hours while the db had the new value. now the new value stays, row is greyed out with a refresh button. test for it.
+
+a slow refresh that came back after a newer save put old hours back (24 on screen, 32 in db). each row now ignores responses older than its latest save or refresh. test for it.
+
+not done yet: only over allocated filter, holidays, virtual rows.
